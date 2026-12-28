@@ -8,7 +8,7 @@ import type { listAdminArchives } from "@/lib/services/archives";
 import type { listAdminNews } from "@/lib/services/news";
 import { pickTranslation, type Locale } from "@/lib/locale";
 import { formatDate } from "@/lib/site";
-import { listKey, useAdminLists, type AdminList as List, type Kind } from "@/lib/stores/admin-lists";
+import { listKey, useAdminLists, type AdminList as List, type TextKind } from "@/lib/stores/admin-lists";
 import { Pager } from "./pager";
 
 type NewsRow = Awaited<ReturnType<typeof listAdminNews>>["items"][number];
@@ -18,12 +18,12 @@ type ArchiveRow = Awaited<ReturnType<typeof listAdminArchives>>["items"][number]
 const stamp = { draft: "pending", published: "accepted", archived: undefined } as const;
 
 /** The news or archives list, kept in the zustand store; revisits show it at once. */
-export function AdminList({ lang, kind, page, t, initial }: { lang: Locale; kind: Kind; page: number; t: Dict["admin"]; initial: List }) {
+export function AdminList({ lang, kind, page, t, initial }: { lang: Locale; kind: TextKind; page: number; t: Dict["admin"]; initial: List<TextKind> }) {
   const router = useRouter();
   const stored = useAdminLists((s) => s.lists[listKey(kind, page)]);
   const seed = useAdminLists((s) => s.seed);
   const load = useAdminLists((s) => s.load);
-  const { items, total } = stored ?? initial;
+  const { items, total } = (stored ?? initial) as List<TextKind>;
 
   useEffect(() => {
     seed(kind, page, initial);
@@ -38,13 +38,13 @@ export function AdminList({ lang, kind, page, t, initial }: { lang: Locale; kind
   return (
     <>
       {items.length ? (
-        <ul className="mt-8 border-b-[2.5px] border-ink">
+        <ul className="mt-8 border-b-[1.5px] border-ink">
           {items.map((item, i) => {
             const n = kind === "news" ? (item as NewsRow) : null;
             const file = kind === "archives" ? (item as ArchiveRow).fileUrl : "";
             const title = pickTranslation(item.translations as { locale: "en" | "kk" | "ru"; title: string }[], lang)?.title ?? n?.slug ?? file;
             return (
-              <li key={item.id} style={{ ["--i" as string]: Math.min(i, 3) }} className="print-in border-t-[2.5px] border-ink">
+              <li key={item.id} style={{ ["--i" as string]: Math.min(i, 3) }} className="print-in border-t-[1.5px] border-ink">
                 <Link
                   href={`/${lang}/admin/${kind}/${item.id}`}
                   className={`grid gap-2 px-2 py-5 hover:bg-stock-lit md:items-center md:gap-6 ${n ? "md:grid-cols-[10rem_1fr_auto]" : "md:grid-cols-[1fr_auto]"}`}
