@@ -18,6 +18,11 @@ async function article(slug: string, lang: Locale) {
   return getPublicNews(slug, lang).catch(() => null);
 }
 
+export async function generateMetadata({ params }: PageProps<"/[lang]/news/[slug]">) {
+  const n = await article((await params).slug, await getLocale());
+  return n ? { title: n.title } : {};
+}
+
 async function Article({ params }: { params: PageProps<"/[lang]/news/[slug]">["params"] }) {
   const { slug } = await params;
   const lang = await getLocale();

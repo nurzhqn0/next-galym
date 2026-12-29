@@ -69,8 +69,8 @@ export function AuthForm({ mode, lang, t }: { mode: "login" | "register"; lang: 
         required
         className="input"
         aria-invalid={fields.includes(name)}
-        aria-describedby={error ? "auth-error" : undefined}
         {...extra}
+        aria-describedby={[register && name === "password" && "password-hint", error && "auth-error"].filter(Boolean).join(" ") || undefined}
       />
     </label>
   );
@@ -84,7 +84,7 @@ export function AuthForm({ mode, lang, t }: { mode: "login" | "register"; lang: 
         minLength: register ? 10 : undefined,
         maxLength: 200,
       })}
-      {register && <p className="-mt-3 text-sm">{t.auth.passwordHint}</p>}
+      {register && <p id="password-hint" className="-mt-3 text-sm">{t.auth.passwordHint}</p>}
       {error && (
         <p id="auth-error" role="alert" className="rounded-2xl border-[1.5px] border-dashed border-ink bg-[#ffd0c8] p-3 font-medium">
           {error}
@@ -95,7 +95,7 @@ export function AuthForm({ mode, lang, t }: { mode: "login" | "register"; lang: 
       </button>
       <p>
         {register ? t.auth.haveAccount : t.auth.noAccount}{" "}
-        <Link href={`/${lang}/${register ? "login" : "register"}${next ? `?next=${encodeURIComponent(next)}` : ""}`} className="inline-block py-2 font-bold underline">
+        <Link href={`/${lang}/${register ? "login" : "register"}${next ? `?next=${encodeURIComponent(next)}` : ""}`} className="inline-block py-2.5 font-bold underline">
           {register ? t.auth.loginTitle : t.auth.registerTitle}
         </Link>
       </p>
