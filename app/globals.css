@@ -230,6 +230,11 @@ a {
   }
 }
 
+/* The full-page menu is open: the page behind it stays put. */
+html:has(.menu-sheet[open]) {
+  overflow: hidden;
+}
+
 /* One authored moment: the first answer row prints in, bubble last. */
 @media (prefers-reduced-motion: no-preference) {
   .print-in {

@@ -38,7 +38,7 @@ export default async function RootLayout({ children }: LayoutProps<"/[lang]">) {
       <body>
         <a
           href="#main"
-          className="label field-solid fixed left-4 top-2 z-50 -translate-y-20 px-4 py-3 focus:translate-y-0"
+          className="label field-solid fixed left-4 top-2 z-50 -translate-y-20 inline-flex min-h-11 items-center px-4 focus:translate-y-0"
         >
           {t.nav.skip}
         </a>

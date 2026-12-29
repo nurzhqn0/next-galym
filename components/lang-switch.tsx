@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import { Suspense } from "react";
 import { LOCALE_COOKIE, locales, type Locale } from "@/lib/locale";
 
@@ -31,10 +31,20 @@ function Links({ lang, label, rest }: { lang: Locale; label: string; rest: strin
   );
 }
 
+/** Keeps the query too, so filters survive a language switch. */
+function QueryAware({ lang, label, rest }: { lang: Locale; label: string; rest: string }) {
+  const query = useSearchParams().toString();
+  return <Links lang={lang} label={label} rest={query ? `${rest}?${query}` : rest} />;
+}
+
 /** Same page in another language: swap the first path segment. */
 function PathAware({ lang, label }: { lang: Locale; label: string }) {
   const rest = usePathname().split("/").slice(2).join("/");
-  return <Links lang={lang} label={label} rest={rest} />;
+  return (
+    <Suspense fallback={<Links lang={lang} label={label} rest={rest} />}>
+      <QueryAware lang={lang} label={label} rest={rest} />
+    </Suspense>
+  );
 }
 
 export function LangSwitch({ lang, label }: { lang: Locale; label: string }) {

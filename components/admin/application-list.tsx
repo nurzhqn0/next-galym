@@ -15,7 +15,7 @@ type List = AdminList<"applications">;
 const stamp = { open: "accepted", expired: "pending", closed: undefined } as const;
 
 /** The applications list, kept in the zustand store like news and archives. */
-export function ApplicationList({ lang, page, t, initial }: { lang: Locale; page: number; t: Dict["admin"]; initial: List }) {
+export function ApplicationList({ lang, page, t, groupNames, initial }: { lang: Locale; page: number; t: Dict["admin"]; groupNames: Dict["groups"]; initial: List }) {
   const router = useRouter();
   const stored = useAdminLists((s) => s.lists[listKey("applications", page)]);
   const seed = useAdminLists((s) => s.seed);
@@ -49,7 +49,7 @@ export function ApplicationList({ lang, page, t, initial }: { lang: Locale; page
                   <span className="min-w-0">
                     <span className="block break-words text-xl font-bold">{a.title}</span>
                     <span className="label block break-words text-ink">
-                      {[a.category, a.deadline ? `${t.applications.deadline} ${formatDate(a.deadline, lang)}` : null, a.submissions ? t.applications.submissions.replace("{n}", String(a.submissions)) : null]
+                      {[groupNames[a.category], a.deadline ? `${t.applications.deadline} ${formatDate(a.deadline, lang)}` : null, a.submissions ? t.applications.submissions.replace("{n}", String(a.submissions)) : null]
                         .filter(Boolean)
                         .join(" · ")}
                     </span>

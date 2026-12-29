@@ -31,7 +31,7 @@ Free text here becomes the Description.
 - Location: Online`;
 
 /** Upload or paste a CSV or Markdown file, review what it will create, then confirm. Nothing is sent before that. */
-export function ImportApplications({ lang, t }: { lang: string; t: Dict["admin"] }) {
+export function ImportApplications({ lang, t, groupNames }: { lang: string; t: Dict["admin"]; groupNames: Dict["groups"] }) {
   const a = t.applications;
   const router = useRouter();
   const hydrated = useHydrated();
@@ -175,7 +175,7 @@ export function ImportApplications({ lang, t }: { lang: string; t: Dict["admin"]
                         </label>
                         <h4 className="text-xl font-bold">{d.item.title}</h4>
                         <p className="label text-ink">
-                          {[d.item.category, d.item.deadline ? `${a.deadline} ${toDmy(d.item.deadline)}` : a.noDeadline, a.statuses[d.item.status], d.item.applyUrl].filter(Boolean).join(" · ")}
+                          {[groupNames[d.item.category], d.item.deadline ? `${a.deadline} ${toDmy(d.item.deadline)}` : a.noDeadline, a.statuses[d.item.status], d.item.applyUrl].filter(Boolean).join(" · ")}
                         </p>
                         {d.item.countries.length > 0 && <p className="label text-sm">{a.countries}: {d.item.countries.join(", ")}</p>}
                         {d.item.unknownCountries.map((c) => (

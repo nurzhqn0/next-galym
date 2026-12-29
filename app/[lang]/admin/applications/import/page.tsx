@@ -18,7 +18,7 @@ async function Import() {
       <AdminNav lang={lang} t={t.admin} current="applications" superuser={user.role === "superuser"} />
       <AdminHeading title={t.admin.applications.importTitle} back={`/${lang}/admin/applications`} backLabel={t.admin.back} />
       <div className="print-in max-w-[56rem]">
-        <ImportApplications lang={lang} t={t.admin} />
+        <ImportApplications lang={lang} t={t.admin} groupNames={t.groups} />
       </div>
     </>
   );

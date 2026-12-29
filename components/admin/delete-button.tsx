@@ -6,7 +6,7 @@ import type { Dict } from "@/app/[lang]/dictionaries/en";
 import { useAdminLists } from "@/lib/stores/admin-lists";
 import { alertClass, errorText, send } from "./send";
 
-/** Two steps: Delete, then "Yes, delete" or Cancel. On success, back to the list. */
+/** Two steps: Delete, then Cancel or "Yes, delete". On success, back to the list. */
 export function DeleteButton({ url, back, t, conflict }: { url: string; back: string; t: Dict["admin"]; conflict?: string }) {
   const router = useRouter();
   const [state, setState] = useState<"idle" | "confirm" | "busy">("idle");
@@ -35,11 +35,12 @@ export function DeleteButton({ url, back, t, conflict }: { url: string; back: st
           </button>
         ) : (
           <>
-            <button type="button" className="field field-solid label" disabled={state === "busy"} onClick={remove} autoFocus>
-              {state === "busy" ? t.deleting : t.confirmDelete}
-            </button>
-            <button type="button" className="field label" disabled={state === "busy"} onClick={() => setState("idle")}>
+            {/* Cancel takes the place and the focus of Delete, so a double click or Enter cannot delete. */}
+            <button type="button" className="field label" disabled={state === "busy"} onClick={() => setState("idle")} autoFocus>
               {t.cancel}
+            </button>
+            <button type="button" className="field field-solid label" disabled={state === "busy"} onClick={remove}>
+              {state === "busy" ? t.deleting : t.confirmDelete}
             </button>
           </>
         )}

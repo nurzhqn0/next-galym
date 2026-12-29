@@ -5,10 +5,11 @@ import {
   parseDate,
 } from "./application-fields";
 import { isCountryCode, parseCountries } from "./countries";
+import { type Group, knownGroup } from "./groups";
 
 export type ApplicationDraftInput = {
   title: string;
-  category: string | null;
+  category: Group;
   applyUrl: string | null;
   deadline: string | null;
   status: "open" | "closed";
@@ -186,8 +187,10 @@ export function toDrafts(rows: Row[]): Draft[] {
       if (loc) ({ codes: countries, unknown: unknownCountries } = countriesOf(loc[1]));
     }
     if (!title.trim()) errors.push(`${row.line}: no title`);
+    const group = knownGroup(category);
+    if (category && !group) warnings.push(`Category "${category}" is not a known group; set to Other`);
     return {
-      item: errors.length ? null : { title: title.trim(), category, applyUrl, deadline, status, fields, countries, unknownCountries },
+      item: errors.length ? null : { title: title.trim(), category: group ?? "other", applyUrl, deadline, status, fields, countries, unknownCountries },
       errors,
       warnings,
     };

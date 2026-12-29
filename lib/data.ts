@@ -2,7 +2,7 @@ import { cacheLife, cacheTag } from "next/cache";
 import { HttpError } from "@/lib/http";
 import type { Locale } from "@/lib/locale";
 import { countArchives, getAdminArchive, listAdminArchives, listArchives } from "@/lib/services/archives";
-import { countryCounts, getAdminApplication, listAdminApplications, listCategories, listListings } from "@/lib/services/applications";
+import { countryCounts, getAdminApplication, listAdminApplications, listListings } from "@/lib/services/applications";
 import { countPublicNews, getAdminNews, listAdminNews, listPublicNews } from "@/lib/services/news";
 
 // Cached reads for pages. Admin mutations call revalidateTag with the same tags.
@@ -98,11 +98,4 @@ export async function adminApplication(id: string) {
   cacheTag("applications");
   cacheLife("minutes");
   return getAdminApplication(id).catch(nullIf404);
-}
-
-export async function applicationCategories() {
-  "use cache";
-  cacheTag("applications");
-  cacheLife("minutes");
-  return listCategories();
 }

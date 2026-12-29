@@ -34,7 +34,7 @@ export function ApplyButton({ applicationId, applyUrl, lang, labels, name }: { a
     try {
       const res = await fetch(`/api/v1/applications/${applicationId}/submissions`, { method: applied ? "DELETE" : "POST" });
       if (res.status === 401) {
-        router.push(`/${lang}/login?next=${encodeURIComponent(`/${lang}/applications`)}`);
+        router.push(`/${lang}/login?next=${encodeURIComponent(location.pathname + location.search)}`);
         return;
       }
       // 409 and 404 mean the server was already in the state asked for.

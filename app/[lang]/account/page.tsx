@@ -12,7 +12,7 @@ export default async function AccountPage() {
   const t = await getDictionary();
   return (
     <PageShell title={t.account.title}>
-      <MyAnswers lang={lang} t={t.account} logoutLabel={t.auth.logout} errorText={t.auth.errors.generic} />
+      <MyAnswers lang={lang} t={t.account} groups={t.groups} logoutLabel={t.auth.logout} errorText={t.auth.errors.generic} />
     </PageShell>
   );
 }

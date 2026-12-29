@@ -14,6 +14,7 @@ import {
 } from "@/lib/application-fields";
 import { toCsv } from "@/lib/application-import";
 import { isCountryCode } from "@/lib/countries";
+import { groups, toGroup } from "@/lib/groups";
 
 type Application = typeof applications.$inferSelect;
 
@@ -24,7 +25,7 @@ const publicFields = (fields: AppField[]) =>
 const publicShape = (a: Application) => ({
   id: a.id,
   title: a.title,
-  category: a.category,
+  category: toGroup(a.category),
   applyUrl: a.applyUrl,
   deadline: a.deadline,
   countries: a.countries,
@@ -77,7 +78,7 @@ export async function applyTo(userId: string, applicationId: string) {
   const [row] = await db.select().from(applications).where(eq(applications.id, applicationId));
   if (!row) throw new HttpError(404, "Application not found");
   if (!isLive(row)) throw new HttpError(410, "This application is no longer available");
-  const snapshot: Snapshot = { title: row.title, category: row.category, fields: publicFields(row.fields) };
+  const snapshot: Snapshot = { title: row.title, category: toGroup(row.category), fields: publicFields(row.fields) };
   try {
     const [created] = await db
       .insert(applicationSubmissions)
@@ -117,7 +118,7 @@ export async function listMySubmissions(userId: string) {
     id: r.s.id,
     applicationId: r.s.applicationId,
     title: r.s.dataSnapshot.title,
-    category: r.s.dataSnapshot.category,
+    category: toGroup(r.s.dataSnapshot.category),
     fields: r.s.dataSnapshot.fields,
     status: r.s.status,
     external: r.s.external,
@@ -164,7 +165,7 @@ export async function listAllSubmissions(limit: number, offset: number, filter: 
       .offset(offset),
     joined,
   ]);
-  return { items, total };
+  return { items: items.map((i) => ({ ...i, data: { ...i.data, category: toGroup(i.data.category) } })), total };
 }
 
 export async function setSubmissionStatus(id: string, status: z.infer<typeof submissionUpdate>["status"]) {
@@ -203,7 +204,8 @@ const emptyToNull = (v: unknown) => (typeof v === "string" && !v.trim() ? null :
 
 const base = z.object({
   title: z.string().trim().min(1).max(300),
-  category: z.preprocess(emptyToNull, z.string().trim().max(200).nullish()),
+  // Any text or null becomes a group; a missing key stays missing, so a patch leaves the column alone.
+  category: z.preprocess((v) => (typeof v === "string" || v === null ? toGroup(v) : v), z.enum(groups)),
   applyUrl: z.preprocess(
     emptyToNull,
     z
@@ -238,7 +240,7 @@ type Create = z.infer<typeof applicationCreate>;
 
 const values = (input: Create, createdBy: string) => ({
   title: input.title,
-  category: input.category ?? null,
+  category: input.category ?? "other",
   applyUrl: input.applyUrl ?? null,
   deadline: input.deadline ?? null,
   status: input.status ?? ("open" as const),
@@ -267,22 +269,13 @@ export async function listAdminApplications(limit: number, offset: number) {
     db.select({ n: count() }).from(applications),
   ]);
   const today = todayAlmaty();
-  return { items: items.map((i) => ({ ...i, live: isLive(i, today) })), total };
+  return { items: items.map((i) => ({ ...i, category: toGroup(i.category), live: isLive(i, today) })), total };
 }
 
 export async function getAdminApplication(id: string) {
   const [row] = await db.select().from(applications).where(eq(applications.id, id));
   if (!row) throw new HttpError(404, "Application not found");
-  return row;
-}
-
-/** Distinct categories, for the form's suggestions. */
-export async function listCategories() {
-  const rows = await db
-    .selectDistinct({ category: applications.category })
-    .from(applications)
-    .orderBy(asc(applications.category));
-  return rows.flatMap((r) => (r.category ? [r.category] : []));
+  return { ...row, category: toGroup(row.category) };
 }
 
 export async function createApplication(input: Create, createdBy: string) {
@@ -303,7 +296,7 @@ export async function importApplications(items: Create[], createdBy: string) {
 export async function updateApplication(id: string, input: z.infer<typeof applicationUpdate>) {
   const [row] = await db.update(applications).set(input).where(eq(applications.id, id)).returning();
   if (!row) throw new HttpError(404, "Application not found");
-  return row;
+  return { ...row, category: toGroup(row.category) };
 }
 
 export async function deleteApplication(id: string) {

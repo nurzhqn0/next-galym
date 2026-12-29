@@ -20,7 +20,7 @@ describe("markdown", () => {
     expect(warnings).toHaveLength(1);
     expect(rows).toHaveLength(2);
     const [a, b] = toDrafts(rows).map((d) => d.item!);
-    expect(a).toMatchObject({ title: "Erasmus", category: "Internships", deadline: "2026-12-31" });
+    expect(a).toMatchObject({ title: "Erasmus", category: "internships", deadline: "2026-12-31" });
     expect(a.fields.map((f) => f.label)).toEqual(["Level", "Description"]);
     expect(a.fields[1]).toMatchObject({ type: "longtext" });
     expect(b.applyUrl).toBe("https://daad.de/");
@@ -32,7 +32,7 @@ describe("drafts", () => {
 
   it("maps aliases, status, deadline formats and field types", () => {
     const [d] = draft("Название,Категория,Срок,Ссылка,Статус,Level,Site,Cost\nГрант,Гранты,01.02.2027,https://x.org,закрыт,PhD,https://s.org,100");
-    expect(d.item).toMatchObject({ title: "Грант", category: "Гранты", deadline: "2027-02-01", applyUrl: "https://x.org/", status: "closed" });
+    expect(d.item).toMatchObject({ title: "Грант", category: "grants", deadline: "2027-02-01", applyUrl: "https://x.org/", status: "closed" });
     expect(d.item!.fields.map((f) => [f.label, f.type])).toEqual([["Level", "text"], ["Site", "url"], ["Cost", "number"]]);
   });
 
@@ -50,6 +50,17 @@ describe("drafts", () => {
     const d = draft("Title,Link\nA,not a url")[0];
     expect(d.item!.applyUrl).toBeNull();
     expect(d.warnings).toHaveLength(1);
+  });
+
+  it("reads the category as a group, and warns when it does not know the name", () => {
+    const [ok, unknown, empty] = draft("Title,Category\nA, Intern \nB,Olympiad\nC,");
+    expect(ok.item!.category).toBe("internships");
+    expect(ok.warnings).toEqual([]);
+    expect(unknown.item!.category).toBe("other");
+    expect(unknown.warnings).toEqual([expect.stringContaining("Olympiad")]);
+    expect(empty.item!.category).toBe("other");
+    expect(empty.warnings).toEqual([]);
+    expect(draft("Title\nA")[0].item!.category).toBe("other");
   });
 
   it("parses a Country column and warns on unknown names", () => {
@@ -89,14 +100,22 @@ describe("drafts", () => {
 
   it("export then import gives the same applications", () => {
     const apps = [
-      { title: "A, one", category: "Grants", applyUrl: "https://a.org/", deadline: "2027-01-05", status: "open", countries: ["SG", "JP"], fields: [{ label: "Level", type: "text" as const, value: "PhD", public: true }, { label: "Phone", type: "text" as const, value: "x y", public: false }] },
-      { title: "B", category: null, applyUrl: null, deadline: null, status: "closed", countries: [] as string[], fields: [{ label: "Level", type: "text" as const, value: "MSc", public: true }] },
+      { title: "A, one", category: "grants", applyUrl: "https://a.org/", deadline: "2027-01-05", status: "open", countries: ["SG", "JP"], fields: [{ label: "Level", type: "text" as const, value: "PhD", public: true }, { label: "Phone", type: "text" as const, value: "x y", public: false }] },
+      { title: "B", category: "other", applyUrl: null, deadline: null, status: "closed", countries: [] as string[], fields: [{ label: "Level", type: "text" as const, value: "MSc", public: true }] },
     ];
     const back = parseImport(toCsv(apps), "a.csv").drafts.map((d) => d.item!);
     expect(back.map((b) => [b.title, b.category, b.applyUrl, b.deadline, b.status])).toEqual(apps.map((a) => [a.title, a.category, a.applyUrl, a.deadline, a.status]));
     expect(back.map((b) => b.countries)).toEqual([["SG", "JP"], []]);
     expect(back[0].fields).toEqual(apps[0].fields);
     expect(back[1].fields).toEqual(apps[1].fields);
+  });
+
+  it("an exported row with no category, or an old free-text one, imports into a group", () => {
+    const base = { applyUrl: null, deadline: null, status: "open", countries: [], fields: [] };
+    const csv = toCsv([{ ...base, title: "A", category: null }, { ...base, title: "B", category: "intern" }]);
+    const drafts = parseImport(csv, "a.csv").drafts;
+    expect(drafts.map((d) => d.item!.category)).toEqual(["other", "internships"]);
+    expect(drafts.flatMap((d) => d.warnings)).toEqual([]);
   });
 });
 

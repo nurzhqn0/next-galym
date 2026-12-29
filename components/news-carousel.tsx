@@ -63,7 +63,7 @@ export function NewsCarousel({
 
   return (
     <div>
-      <div className="mb-8 flex items-end justify-between gap-4">
+      <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
         {heading}
         {pages > 1 && (
           <div className="flex shrink-0 gap-2">
