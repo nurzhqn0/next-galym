@@ -1,5 +1,8 @@
+import { eq } from "drizzle-orm";
 import { afterAll, describe, expect, it } from "vitest";
 import { todayAlmaty } from "@/lib/application-fields";
+import { db } from "@/lib/db";
+import { applications, applicationSubmissions } from "@/lib/db/schema";
 import {
   applicationCreate,
   countryCounts,
@@ -7,8 +10,11 @@ import {
   applicationUpdate,
   applyTo,
   deleteApplication,
+  getAdminApplication,
   getListing,
   importApplications,
+  listAdminApplications,
+  listAllSubmissions,
   listListings,
   listMySubmissions,
   updateApplication,
@@ -29,7 +35,7 @@ const fields = [
 
 async function setup() {
   const admin = await makeUser("admin");
-  const app = await makeApplication(admin, { title: `${PREFIX} Grant ${Math.random()}`, category: "Grants", fields });
+  const app = await makeApplication(admin, { title: `${PREFIX} Grant ${Math.random()}`, category: "grants", fields });
   return { admin, app };
 }
 
@@ -148,6 +154,42 @@ describe("applications", () => {
     const input = applicationUpdate.parse({ countries: ["jp", "JP"] });
     const row = await updateApplication(app.id, input);
     expect(row.countries).toEqual(["JP"]);
+  });
+
+  it("normalises the category on create, update and import", () => {
+    expect(applicationCreate.parse({ title: "x", category: " Intern " }).category).toBe("internships");
+    expect(applicationCreate.parse({ title: "x", category: "" }).category).toBe("other");
+    expect(applicationCreate.parse({ title: "x", category: null }).category).toBe("other");
+    expect(applicationUpdate.parse({ category: "Стажировки" }).category).toBe("internships");
+    expect(applicationUpdate.parse({ category: "Olympiad" }).category).toBe("other");
+    expect(applicationImport.parse({ items: [{ title: "x", category: "Гранты" }] }).items[0].category).toBe("grants");
+    // A patch that does not mention the category must not overwrite it.
+    expect(applicationUpdate.parse({ title: "y" })).not.toHaveProperty("category");
+  });
+
+  it("reads old free-text categories as groups everywhere", async () => {
+    const { app } = await setup();
+    const user = await makeUser();
+    await db.update(applications).set({ category: "intern" }).where(eq(applications.id, app.id));
+    await applyTo(user.id, app.id);
+    // A snapshot written before groups existed.
+    await db
+      .update(applicationSubmissions)
+      .set({ dataSnapshot: { title: app.title, category: "Стажировки", fields: [] } })
+      .where(eq(applicationSubmissions.userId, user.id));
+    expect((await listListings(1000, 0)).find((l) => l.id === app.id)?.category).toBe("internships");
+    expect((await getListing(app.id)).category).toBe("internships");
+    expect((await listMySubmissions(user.id))[0].category).toBe("internships");
+    expect((await listAllSubmissions(10, 0, { applicationId: app.id })).items[0].data.category).toBe("internships");
+    expect((await listAdminApplications(1000, 0)).items.find((a) => a.id === app.id)?.category).toBe("internships");
+    expect((await getAdminApplication(app.id)).category).toBe("internships");
+    // What a save answers with, too.
+    expect((await updateApplication(app.id, { title: app.title })).category).toBe("internships");
+  });
+
+  it("files a listing created without a category under other", async () => {
+    const { admin } = await setup();
+    expect((await makeApplication(admin)).category).toBe("other");
   });
 
   it("rejects an invalid country code on create", () => {

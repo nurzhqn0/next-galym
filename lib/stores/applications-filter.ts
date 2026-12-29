@@ -1,16 +1,16 @@
 import { create } from "zustand";
+import type { Filter } from "@/lib/applications-filter";
 
 type State = {
-  /** An alpha-2 code, "none", or undefined for all listings. */
-  country: string | undefined;
-  select: (country: string | undefined) => void;
+  filter: Filter;
+  setFilter: (filter: Filter) => void;
 };
 
 /**
- * The country selected on the applications page, kept in memory so chips and map clicks filter without a request.
+ * The filter on the applications page, kept in memory so chips, map clicks and typing filter without a request.
  * Never persisted; the URL is kept in step by the browser component.
  */
 export const useApplicationsFilter = create<State>()((set) => ({
-  country: undefined,
-  select: (country) => set({ country }),
+  filter: { country: undefined, group: undefined, q: "" },
+  setFilter: (filter) => set({ filter }),
 }));

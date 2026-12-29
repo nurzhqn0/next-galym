@@ -4,12 +4,13 @@ import { useMemo, useRef, useState } from "react";
 import type { Dict } from "@/app/[lang]/dictionaries/en";
 import { countryName, ALPHA2_TO_NUMERIC } from "@/lib/countries";
 import { fieldTypes, type AppField, type FieldType } from "@/lib/application-fields";
+import { groups, type Group } from "@/lib/groups";
 import { Field, SaveBar, useSave } from "./form-parts";
 
 export type ApplicationInitial = {
   id: string;
   title: string;
-  category: string | null;
+  category: Group;
   applyUrl: string | null;
   deadline: string | null;
   status: "open" | "closed";
@@ -24,7 +25,7 @@ type Row = AppField & { key: number };
 let nextKey = 0;
 const withKey = (f: AppField): Row => ({ ...f, key: nextKey++ });
 
-export function ApplicationForm({ lang, t, initial, categories }: { lang: string; t: Dict["admin"]; initial?: ApplicationInitial; categories: string[] }) {
+export function ApplicationForm({ lang, t, groupNames, initial }: { lang: string; t: Dict["admin"]; groupNames: Dict["groups"]; initial?: ApplicationInitial }) {
   const a = t.applications;
   const { busy, error, save, invalid } = useSave(t, `/${lang}/admin/applications`);
   const [rows, setRows] = useState<Row[]>(() => (initial?.fields ?? []).map(withKey));
@@ -67,7 +68,7 @@ export function ApplicationForm({ lang, t, initial, categories }: { lang: string
     const text = (k: string) => String(f.get(k) ?? "").trim();
     const payload = {
       title: text("title"),
-      category: text("category") || null,
+      category: text("category"),
       applyUrl: text("applyUrl") || null,
       deadline: text("deadline") || null,
       status: text("status"),
@@ -89,12 +90,13 @@ export function ApplicationForm({ lang, t, initial, categories }: { lang: string
         <input id="title" name="title" required maxLength={300} defaultValue={initial?.title} className="input" aria-invalid={invalid("title")} />
       </Field>
       <Field id="category" label={a.category} hint={a.categoryHint}>
-        <input id="category" name="category" list="categories" maxLength={200} defaultValue={initial?.category ?? ""} className="input" aria-describedby="category-hint" aria-invalid={invalid("category")} />
-        <datalist id="categories">
-          {categories.map((c) => (
-            <option key={c} value={c} />
+        <select id="category" name="category" defaultValue={initial?.category ?? "other"} className="input" aria-describedby="category-hint" aria-invalid={invalid("category")}>
+          {groups.map((g) => (
+            <option key={g} value={g}>
+              {groupNames[g]}
+            </option>
           ))}
-        </datalist>
+        </select>
       </Field>
       <Field id="applyUrl" label={a.applyUrl} hint={a.applyUrlHint}>
         <input id="applyUrl" name="applyUrl" type="url" defaultValue={initial?.applyUrl ?? ""} className="input" aria-describedby="applyUrl-hint" aria-invalid={invalid("applyUrl")} />

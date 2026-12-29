@@ -1,5 +1,6 @@
 import type { Dict } from "@/app/[lang]/dictionaries/en";
 import { parseDate } from "@/lib/application-fields";
+import type { Group } from "@/lib/groups";
 import type { Locale } from "@/lib/locale";
 import { formatDate } from "@/lib/site";
 import { ApplyButton } from "./apply-button";
@@ -7,7 +8,7 @@ import { ApplyButton } from "./apply-button";
 export type Listing = {
   id: string;
   title: string;
-  category: string | null;
+  category: Group;
   applyUrl: string | null;
   deadline: string | null;
   fields: { label: string; type: string; value: string }[];
@@ -49,7 +50,7 @@ export function AnswerRow({ n, listing, t, lang, i = 0, wide = false }: { n: num
       </span>
       <div className="min-w-0">
         <h3 className={`text-xl font-bold leading-snug ${wide ? "md:text-2xl" : ""}`}>{listing.title}</h3>
-        {listing.category && <p className="label mt-1 text-sm text-ink">{listing.category}</p>}
+        <p className="label mt-1 text-sm text-ink">{t.groups[listing.category]}</p>
         {(listing.deadline || rest.length > 0) && (
           <dl className="mt-3 grid gap-x-6 gap-y-1 text-base sm:grid-cols-[auto_1fr]">
             {listing.deadline && (

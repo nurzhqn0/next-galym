@@ -9,7 +9,7 @@ import { useMyAnswers } from "@/lib/stores/my-answers";
 import { LogoutButton } from "./logout-button";
 
 /** Shows the answers kept in this tab at once, and re-checks the server on every visit. */
-export function MyAnswers({ lang, t, logoutLabel, errorText }: { lang: string; t: Dict["account"]; logoutLabel: string; errorText: string }) {
+export function MyAnswers({ lang, t, groups, logoutLabel, errorText }: { lang: string; t: Dict["account"]; groups: Dict["groups"]; logoutLabel: string; errorText: string }) {
   const router = useRouter();
   const user = useMyAnswers((s) => s.user);
   const answers = useMyAnswers((s) => s.answers);
@@ -45,7 +45,7 @@ export function MyAnswers({ lang, t, logoutLabel, errorText }: { lang: string; t
                 <div>
                   <h2 className="text-xl font-bold">{s.title}</h2>
                   <p className="label text-ink">
-                    {s.category ? `${s.category} · ` : ""}{t.sent} {formatDate(s.createdAt, lang)}
+                    {groups[s.category]} · {t.sent} {formatDate(s.createdAt, lang)}
                   </p>
                   {s.listingRemoved && <p className="mt-1 text-sm">{t.removed}</p>}
                   {s.external && <p className="mt-1 text-sm">{t.selfReported}</p>}
@@ -71,7 +71,7 @@ export function MyAnswers({ lang, t, logoutLabel, errorText }: { lang: string; t
         </div>
       )}
       <div className="mt-10">
-        <LogoutButton lang={lang} label={logoutLabel} />
+        <LogoutButton lang={lang} label={logoutLabel} errorText={errorText} />
       </div>
     </>
   );

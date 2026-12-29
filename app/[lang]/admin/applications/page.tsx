@@ -36,7 +36,7 @@ async function List({ searchParams }: { searchParams: PageProps<"/[lang]/admin/a
           {t.admin.applications.export}
         </a>
       </div>
-      <ApplicationList lang={lang} page={page} t={t.admin} initial={list} />
+      <ApplicationList lang={lang} page={page} t={t.admin} groupNames={t.groups} initial={list} />
     </>
   );
 }
